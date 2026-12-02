@@ -1,0 +1,2247 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistem Manajemen Kontainer & Delivery Order (To-Be System) — PT Bintika Bangun Nusa</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <!-- Lucide Icons via CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- html2pdf.js via CDN for direct PDF file download -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* Clean A4 Print Styling for Official Delivery Order (DO) PDF Export */
+    @media print {
+      body * {
+        visibility: hidden !important;
+      }
+      #do-pdf-modal,
+      #do-printable-sheet,
+      #do-printable-sheet * {
+        visibility: visible !important;
+      }
+      #do-pdf-modal {
+        position: absolute !important;
+        inset: 0 !important;
+        background: #ffffff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        display: block !important;
+        overflow: visible !important;
+      }
+      #do-pdf-modal-card {
+        box-shadow: none !important;
+        border: none !important;
+        max-width: 100% !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border-radius: 0 !important;
+      }
+      #do-printable-sheet {
+        padding: 12mm 15mm !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        box-shadow: none !important;
+        border: none !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      @page {
+        size: A4 portrait;
+        margin: 8mm;
+      }
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-sky-600 selection:text-white">
+
+  <!-- Toast Notification Container (Replaces alert()) -->
+  <div id="toast-container" class="fixed top-5 right-5 z-[70] flex flex-col gap-3 max-w-sm w-full pointer-events-none no-print"></div>
+
+  <!-- ===================================================================== -->
+  <!-- LOGIN / ROLE ACCESS SCREEN (DATA_PENGGUNA & BPMN 2.0 SWIMLANES)       -->
+  <!-- ===================================================================== -->
+  <div id="login-screen" class="fixed inset-0 z-[60] bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto no-print">
+    <div class="bg-white rounded-3xl max-w-4xl w-full shadow-2xl border border-slate-200 overflow-hidden grid grid-cols-1 lg:grid-cols-12 my-auto">
+      
+      <!-- Left Info Panel -->
+      <div class="lg:col-span-5 bg-gradient-to-br from-slate-900 via-slate-800 to-sky-950 text-white p-7 sm:p-8 flex flex-col justify-between">
+        <div class="space-y-4">
+          <div class="w-12 h-12 rounded-2xl bg-sky-500/20 border border-sky-400/30 flex items-center justify-center text-sky-400">
+            <i data-lucide="ship" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <span class="text-[11px] font-bold tracking-widest uppercase text-sky-400">Sistem Informasi Usulan (To-Be)</span>
+            <h1 class="text-xl sm:text-2xl font-bold mt-1 leading-snug">PT Bintika Bangun Nusa</h1>
+            <p class="text-xs text-slate-300 mt-2 leading-relaxed">
+              Portal terintegrasi Manajemen Kontainer Depo Belawan & Penerbitan Delivery Order (DO) Kantor Medan dengan kontrol hak akses berbasis peran (<em>Role-Based Access Control</em>).
+            </p>
+          </div>
+        </div>
+
+        <div class="space-y-3 pt-6 border-t border-slate-700/70 mt-6 text-xs">
+          <div class="flex items-start gap-2.5">
+            <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400 shrink-0 mt-0.5"></i>
+            <span class="text-slate-300">Pemisahan tugas sesuai jalur <strong>BPMN 2.0 Swimlanes</strong> & tabel <strong>Data_Pengguna</strong>.</span>
+          </div>
+          <div class="flex items-start gap-2.5">
+            <i data-lucide="file-check-2" class="w-4 h-4 text-sky-400 shrink-0 mt-0.5"></i>
+            <span class="text-slate-300">Cetak & simpan dokumen <strong>Delivery Order (DO) PDF</strong> resmi siap kirim ke pelanggan.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Login & Quick Demo Switch Panel -->
+      <div class="lg:col-span-7 p-7 sm:p-8 space-y-6 bg-white">
+        <div>
+          <h2 class="text-lg sm:text-xl font-bold text-slate-900">Masuk ke Sistem Operasional</h2>
+          <p class="text-xs text-slate-500 mt-1">Pilih akun demo cepat di bawah atau masukkan kredensial <strong>Data_Pengguna</strong>.</p>
+        </div>
+
+        <!-- One-Click Demo Role Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- Account 1: Bagian Eksportir -->
+          <button type="button" onclick="loginWithAccount('USR-EXP-01')" class="text-left p-4 rounded-2xl border-2 border-sky-200 bg-sky-50/60 hover:bg-sky-100/80 hover:border-sky-500 transition group">
+            <div class="flex items-center justify-between mb-2">
+              <span class="px-2 py-0.5 rounded-md bg-sky-600 text-white text-[10px] font-bold uppercase">Akses Penuh</span>
+              <i data-lucide="arrow-right-circle" class="w-4 h-4 text-sky-600 group-hover:translate-x-0.5 transition"></i>
+            </div>
+            <p class="font-bold text-slate-900 text-sm">Bagian Eksportir</p>
+            <p class="text-[11px] text-slate-600 mt-0.5">Kantor Medan (<code class="font-mono font-semibold text-sky-800">USR-EXP-01</code>)</p>
+            <p class="text-[11px] text-slate-500 mt-2 leading-relaxed">Akses semua menu, kelola kontainer, terbitkan DO, & cetak PDF.</p>
+          </button>
+
+          <!-- Account 2: Pihak Depo -->
+          <button type="button" onclick="loginWithAccount('USR-DEP-01')" class="text-left p-4 rounded-2xl border-2 border-emerald-200 bg-emerald-50/60 hover:bg-emerald-100/80 hover:border-emerald-500 transition group">
+            <div class="flex items-center justify-between mb-2">
+              <span class="px-2 py-0.5 rounded-md bg-emerald-600 text-white text-[10px] font-bold uppercase">Khusus Depo</span>
+              <i data-lucide="arrow-right-circle" class="w-4 h-4 text-emerald-600 group-hover:translate-x-0.5 transition"></i>
+            </div>
+            <p class="font-bold text-slate-900 text-sm">Pihak Depo Belawan</p>
+            <p class="text-[11px] text-slate-600 mt-0.5">Lapangan Belawan (<code class="font-mono font-semibold text-emerald-800">USR-DEP-01</code>)</p>
+            <p class="text-[11px] text-slate-500 mt-2 leading-relaxed">Tambah & update status/foto kontainer. Menu penerbitan DO terkunci.</p>
+          </button>
+        </div>
+
+        <div class="relative flex items-center py-1">
+          <div class="flex-grow border-t border-slate-200"></div>
+          <span class="shrink mx-3 text-[11px] font-semibold text-slate-400 uppercase">Atau Login Manual</span>
+          <div class="flex-grow border-t border-slate-200"></div>
+        </div>
+
+        <!-- Login Form -->
+        <form id="login-form" novalidate class="space-y-3.5">
+          <div id="login-error-banner" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2">
+            <i data-lucide="alert-circle" class="w-4 h-4 text-rose-600 shrink-0"></i>
+            <span id="login-error-text" class="font-medium">User ID atau password salah.</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">User ID (Data_Pengguna)</label>
+              <input type="text" id="login-userid" value="USR-EXP-01" placeholder="USR-EXP-01 / USR-DEP-01" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+              <input type="password" id="login-password" value="123" placeholder="•••" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white">
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between pt-1">
+            <span class="text-[11px] text-slate-400">Password default demo: <code class="font-mono font-bold text-slate-600">123</code></span>
+            <button type="submit" class="px-6 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition shadow-sm flex items-center gap-2">
+              <i data-lucide="log-in" class="w-4 h-4"></i> Masuk Sistem
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main App Wrapper -->
+  <div class="min-h-screen flex flex-col lg:flex-row no-print">
+
+    <!-- Mobile Header -->
+    <header class="lg:hidden bg-slate-900 text-white px-4 py-3 flex items-center justify-between sticky top-0 z-30 shadow-md">
+      <div class="flex items-center gap-3">
+        <div class="bg-sky-500/20 border border-sky-400/30 p-2 rounded-lg text-sky-400">
+          <i data-lucide="container" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="font-bold text-sm tracking-tight leading-none">PT BINTIKA BANGUN NUSA</h1>
+          <span id="mobile-role-label" class="text-[11px] text-sky-400">Bagian Eksportir</span>
+        </div>
+      </div>
+      <button id="mobile-menu-btn" type="button" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition">
+        <i data-lucide="menu" class="w-5 h-5"></i>
+      </button>
+    </header>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-72 bg-slate-900 text-slate-300 transform -translate-x-full lg:translate-x-0 lg:static lg:inset-auto transition-transform duration-200 ease-in-out flex flex-col justify-between border-r border-slate-800">
+      <div>
+        <!-- Brand Logo -->
+        <div class="p-6 border-b border-slate-800/80 flex items-center gap-3.5">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-blue-700 flex items-center justify-center text-white shadow-lg shadow-sky-900/50 shrink-0">
+            <i data-lucide="ship" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="font-bold text-white text-sm tracking-wide">PT BBN LOGISTICS</div>
+            <div class="text-xs text-sky-400 font-medium">Real-Time Container IS</div>
+          </div>
+        </div>
+
+        <!-- Active User Role Badge & Quick Switcher -->
+        <div class="p-4 bg-slate-800/50 border-b border-slate-800/80 space-y-3">
+          <div class="flex items-center gap-2.5">
+            <div id="sidebar-avatar" class="w-9 h-9 rounded-xl bg-sky-500/20 text-sky-400 flex items-center justify-center font-bold text-xs border border-sky-500/30 shrink-0">
+              EX
+            </div>
+            <div class="min-w-0 flex-1">
+              <p id="sidebar-user-name" class="text-xs font-bold text-white truncate">Rina Wijaya (Eksportir)</p>
+              <p id="sidebar-user-role" class="text-[11px] text-sky-400 truncate">Kantor Medan • USR-EXP-01</p>
+            </div>
+          </div>
+
+          <!-- Quick Role Switcher Pills -->
+          <div class="grid grid-cols-2 gap-1.5 bg-slate-950/60 p-1 rounded-xl border border-slate-800">
+            <button type="button" id="quick-role-exp" onclick="loginWithAccount('USR-EXP-01', true)" class="py-1.5 px-2 rounded-lg text-[11px] font-bold transition bg-sky-600 text-white">
+              Akun Eksportir
+            </button>
+            <button type="button" id="quick-role-dep" onclick="loginWithAccount('USR-DEP-01', true)" class="py-1.5 px-2 rounded-lg text-[11px] font-bold transition text-slate-400 hover:text-white">
+              Akun Depo
+            </button>
+          </div>
+        </div>
+
+        <!-- Navigation Links -->
+        <nav class="p-4 space-y-1.5" id="nav-links">
+          <button type="button" data-tab="dashboard" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all bg-sky-600 text-white shadow-md shadow-sky-950/50">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
+            <span>Dashboard & Monitoring</span>
+          </button>
+
+          <button type="button" data-tab="depo" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/70 transition-all">
+            <i data-lucide="boxes" class="w-4 h-4 shrink-0"></i>
+            <span>Depo Belawan (Data_Item)</span>
+          </button>
+
+          <button type="button" id="nav-btn-do" data-tab="do" class="nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/70 transition-all">
+            <span class="flex items-center gap-3">
+              <i data-lucide="file-check-2" class="w-4 h-4 shrink-0"></i>
+              <span>Penerbitan DO (Transaksi)</span>
+            </span>
+            <span id="nav-do-lock-badge" class="hidden text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 font-semibold">
+              Eksportir
+            </span>
+          </button>
+
+          <button type="button" data-tab="mis" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/70 transition-all">
+            <i data-lucide="book-open-check" class="w-4 h-4 shrink-0"></i>
+            <span>Arsitektur & Laporan MIS</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Footer Info & Logout -->
+      <div class="p-4 border-t border-slate-800/80 text-xs text-slate-400 space-y-2.5">
+        <button type="button" onclick="openLoginScreen()" class="w-full py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs transition flex items-center justify-center gap-2 border border-slate-700">
+          <i data-lucide="log-out" class="w-3.5 h-3.5 text-amber-400"></i> Ganti Akun / Logout
+        </button>
+        <button type="button" onclick="openResetConfirmModal()" class="w-full py-2 px-3 rounded-xl bg-rose-950/50 hover:bg-rose-900/60 text-rose-300 font-semibold text-[11px] transition flex items-center justify-center gap-1.5 border border-rose-800/50">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-rose-400"></i> Reset Data Demo Awal
+        </button>
+        <div class="flex items-center justify-between pt-1">
+          <span>Penyimpanan Lokal:</span>
+          <span id="storage-status-badge" class="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-medium">Tersimpan Otomatis</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Backdrop for Mobile Sidebar -->
+    <div id="sidebar-backdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-30 hidden lg:hidden"></div>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 flex flex-col min-w-0">
+      <!-- Top Bar -->
+      <div class="bg-white border-b border-slate-200 px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sticky top-0 z-20">
+        <div>
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <h2 id="page-title" class="text-xl font-bold text-slate-900">Dashboard & Monitoring Real-Time</h2>
+            <span id="topbar-role-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-50 text-sky-700 border border-sky-200">
+              Mode: Bagian Eksportir (Full Access)
+            </span>
+          </div>
+          <p id="page-subtitle" class="text-xs text-slate-500 mt-0.5">Pemantauan ketersediaan kontainer Wanhai & penerbitan Delivery Order secara langsung</p>
+        </div>
+        <div class="flex items-center gap-3 self-start sm:self-auto">
+          <div class="bg-slate-100 border border-slate-200 px-3 py-1.5 rounded-lg flex items-center gap-2 text-xs font-medium text-slate-700">
+            <i data-lucide="clock" class="w-3.5 h-3.5 text-sky-600"></i>
+            <span id="live-clock">Memuat waktu...</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab Content Container -->
+      <div class="p-6 max-w-7xl w-full mx-auto space-y-6 flex-1">
+
+        <!-- ===================================================================== -->
+        <!-- TAB 1: DASHBOARD & MONITORING REAL-TIME                               -->
+        <!-- ===================================================================== -->
+        <section id="tab-dashboard" class="tab-content space-y-6">
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between">
+              <div>
+                <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Kontainer Depo</p>
+                <p id="kpi-total" class="text-3xl font-bold text-slate-900 mt-1">6</p>
+                <p class="text-xs text-slate-500 mt-1">Armada Wanhai Belawan</p>
+              </div>
+              <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center">
+                <i data-lucide="container" class="w-6 h-6"></i>
+              </div>
+            </div>
+
+            <div class="bg-white p-5 rounded-2xl border border-emerald-200/80 shadow-xs flex items-center justify-between">
+              <div>
+                <p class="text-xs font-semibold text-emerald-700 uppercase tracking-wider">Siap Pakai (Available)</p>
+                <p id="kpi-available" class="text-3xl font-bold text-emerald-600 mt-1">4</p>
+                <p class="text-xs text-emerald-600 mt-1 font-medium">Lulus Cek Fisik & Kedap</p>
+              </div>
+              <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+              </div>
+            </div>
+
+            <div class="bg-white p-5 rounded-2xl border border-rose-200/80 shadow-xs flex items-center justify-between">
+              <div>
+                <p class="text-xs font-semibold text-rose-700 uppercase tracking-wider">Rusak / Terkunci (DM)</p>
+                <p id="kpi-dm" class="text-3xl font-bold text-rose-600 mt-1">2</p>
+                <p class="text-xs text-rose-600 mt-1 font-medium">Otomatis Diblokir di Form DO</p>
+              </div>
+              <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center">
+                <i data-lucide="shield-alert" class="w-6 h-6"></i>
+              </div>
+            </div>
+
+            <div class="bg-white p-5 rounded-2xl border border-sky-200/80 shadow-xs flex items-center justify-between">
+              <div>
+                <p class="text-xs font-semibold text-sky-700 uppercase tracking-wider">DO Terbit Hari Ini</p>
+                <p id="kpi-do" class="text-3xl font-bold text-sky-600 mt-1">2</p>
+                <p id="kpi-revenue" class="text-xs text-slate-600 mt-1 font-medium">Total: Rp 3.750.000</p>
+              </div>
+              <div class="w-12 h-12 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center">
+                <i data-lucide="file-spreadsheet" class="w-6 h-6"></i>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-5 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col justify-between space-y-5">
+              <div>
+                <h3 class="font-bold text-slate-900 text-base">Komposisi Ketersediaan Armada</h3>
+                <p class="text-xs text-slate-500 mt-0.5">Persentase kesiapan fisik unit di Depo Belawan</p>
+              </div>
+
+              <div class="space-y-4">
+                <div>
+                  <div class="flex justify-between text-xs font-semibold mb-1.5">
+                    <span class="text-emerald-700">Available (Siap Muat)</span>
+                    <span id="bar-available-label" class="text-slate-700">67% (4 unit)</span>
+                  </div>
+                  <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                    <div id="bar-available" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: 67%"></div>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="flex justify-between text-xs font-semibold mb-1.5">
+                    <span class="text-rose-700">DM / Damaged (Perbaikan)</span>
+                    <span id="bar-dm-label" class="text-slate-700">33% (2 unit)</span>
+                  </div>
+                  <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                    <div id="bar-dm" class="h-full bg-rose-500 rounded-full transition-all duration-500" style="width: 33%"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3 pt-2 border-t border-slate-100 text-xs">
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/60">
+                  <span class="text-slate-500 block">Ukuran 20 Feet</span>
+                  <span id="stat-20ft" class="text-base font-bold text-slate-900 mt-0.5 block">3 Unit</span>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/60">
+                  <span class="text-slate-500 block">Ukuran 40 Feet</span>
+                  <span id="stat-40ft" class="text-base font-bold text-slate-900 mt-0.5 block">3 Unit</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="lg:col-span-7 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h3 class="font-bold text-slate-900 text-base">Log Sinkronisasi Real-Time (Medan ↔ Belawan)</h3>
+                  <p class="text-xs text-slate-500 mt-0.5">Menggantikan rekap manual pukul 17.00 WIB dengan pembaruan langsung</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 text-xs font-semibold border border-sky-200">Live Feed</span>
+              </div>
+              <div id="activity-feed" class="space-y-3 overflow-y-auto max-h-72 pr-1"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- TAB 2: MANAJEMEN KONTAINER DEPO BELAWAN (DATA_ITEM)                   -->
+        <!-- ===================================================================== -->
+        <section id="tab-depo" class="tab-content hidden space-y-6">
+          <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="flex flex-col sm:flex-row gap-3 flex-1">
+              <div class="relative flex-1 max-w-md">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input type="text" id="filter-search" placeholder="Cari Container ID (mis. WHLU7741029)..." class="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white transition">
+              </div>
+
+              <select id="filter-status" class="px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                <option value="ALL">Semua Status</option>
+                <option value="Available">Available (Siap)</option>
+                <option value="DM">DM (Damaged)</option>
+              </select>
+
+              <select id="filter-size" class="px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                <option value="ALL">Semua Ukuran</option>
+                <option value="20 Feet">20 Feet</option>
+                <option value="40 Feet">40 Feet</option>
+              </select>
+            </div>
+
+            <button type="button" onclick="openAddContainerModal()" class="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition flex items-center justify-center gap-2 shadow-xs shrink-0">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Tambah Unit Kontainer</span>
+            </button>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                    <th class="py-3.5 px-5">Container ID (PK)</th>
+                    <th class="py-3.5 px-5">Ukuran & Tipe</th>
+                    <th class="py-3.5 px-5">Status</th>
+                    <th class="py-3.5 px-5">Kondisi Fisik & Bukti</th>
+                    <th class="py-3.5 px-5">Waktu Pembaruan (Timestamp)</th>
+                    <th class="py-3.5 px-5 text-right">Aksi Depo</th>
+                  </tr>
+                </thead>
+                <tbody id="container-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- TAB 3: PENERBITAN DELIVERY ORDER / DO (DATA_TRANSAKSI)                -->
+        <!-- ===================================================================== -->
+        <section id="tab-do" class="tab-content hidden space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Form Penerbitan DO -->
+            <div class="lg:col-span-5 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs space-y-5">
+              <div class="flex items-center gap-3 pb-4 border-b border-slate-100">
+                <div class="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
+                  <i data-lucide="file-plus-2" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h3 class="font-bold text-slate-900 text-base">Form Penerbitan DO Baru</h3>
+                  <p class="text-xs text-slate-500">Bagian Eksportir — Validasi Otomatis Aktif</p>
+                </div>
+              </div>
+
+              <form id="do-form" novalidate class="space-y-4">
+                <div id="do-form-error" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start gap-2">
+                  <i data-lucide="alert-circle" class="w-4 h-4 text-rose-600 shrink-0 mt-0.5"></i>
+                  <span id="do-form-error-text" class="font-medium leading-relaxed">Pesan kesalahan DO.</span>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor Dokumen DO (Primary Key) *</label>
+                  <div class="flex gap-2">
+                    <input type="text" id="do-number" value="DO-BBN-2026-003" class="flex-1 px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                    <button type="button" onclick="generateDONumber()" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition">Auto</button>
+                  </div>
+                  <span class="text-[11px] text-slate-400 mt-1 block">Format wajib: <code class="text-sky-700">DO-BBN-YYYY-XXX</code></span>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Pelanggan / Shipper *</label>
+                  <input type="text" id="do-shipper" placeholder="Contoh: PT. Soci Mas" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white">
+                </div>
+
+                <div>
+                  <div class="flex items-center justify-between mb-1">
+                    <label class="block text-xs font-semibold text-slate-700">Pilih Unit Kontainer (Hanya Available) *</label>
+                    <span class="text-[11px] font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded">DM Terkunci</span>
+                  </div>
+                  <select id="do-container" onchange="handleDOContainerChange()" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500"></select>
+                  <p class="text-[11px] text-slate-500 mt-1.5 flex items-center gap-1">
+                    <i data-lucide="lock" class="w-3 h-3 text-amber-500"></i>
+                    <span>Kontainer berstatus DM disembunyikan dari daftar untuk mencegah kesalahan DO.</span>
+                  </p>
+                </div>
+
+                <!-- Conditional Reefer (RF) Specifications -->
+                <div id="reefer-specs-section" class="hidden p-4 rounded-2xl bg-cyan-50/70 border border-cyan-200 space-y-3.5 transition-all">
+                  <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2 text-cyan-900">
+                      <i data-lucide="thermometer-snowflake" class="w-4 h-4 text-cyan-600"></i>
+                      <span class="text-xs font-bold uppercase tracking-wide">Spesifikasi Khusus Reefer (RF)</span>
+                    </div>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-600 text-white">Wajib Diisi</span>
+                  </div>
+
+                  <div id="reefer-error-banner" class="hidden p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-[11px] flex items-start gap-1.5">
+                    <i data-lucide="alert-triangle" class="w-3.5 h-3.5 text-rose-600 shrink-0 mt-0.5"></i>
+                    <span id="reefer-error-text" class="font-medium">Pesan error Reefer.</span>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label class="block text-xs font-semibold text-cyan-950 mb-1">Setting Temperature (°C) *</label>
+                      <div class="relative">
+                        <input type="number" step="0.1" min="-30" max="30" id="do-rf-temp" oninput="hideReeferError()" placeholder="Mis. -18.0" class="w-full pl-3 pr-9 py-2 bg-white border border-cyan-300 rounded-xl text-sm font-mono font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                        <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-cyan-700">°C</span>
+                      </div>
+                      <span class="text-[10px] text-cyan-800 mt-1 block">Rentang: -30.0°C s/d +30.0°C</span>
+                    </div>
+
+                    <div>
+                      <label class="block text-xs font-semibold text-cyan-950 mb-1">Setting Ventilasi *</label>
+                      <select id="do-rf-vent-preset" onchange="handleVentPresetChange()" class="w-full px-3 py-2 bg-white border border-cyan-300 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                        <option value="Closed (0 CBM/h)">Closed (0 CBM/h)</option>
+                        <option value="15 CBM/h (25% Open)">15 CBM/h (25% Open)</option>
+                        <option value="25 CBM/h (50% Open)">25 CBM/h (50% Open)</option>
+                        <option value="50 CBM/h (100% Open)">50 CBM/h (100% Open)</option>
+                        <option value="CUSTOM">Input Manual / Kustom...</option>
+                      </select>
+                      <input type="text" id="do-rf-vent-custom" oninput="hideReeferError()" placeholder="Mis. 30 CBM/h" class="hidden mt-2 w-full px-3 py-1.5 bg-white border border-cyan-300 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                    </div>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Vessel / Voyage *</label>
+                    <input type="text" id="do-vessel" placeholder="WAN HAI 312 / V.045" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Estimasi ETD *</label>
+                    <input type="date" id="do-etd" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white">
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Nominal Biaya Administrasi & Penarikan (Rp) *</label>
+                  <input type="number" id="do-nominal" min="100000" step="50000" value="1500000" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white">
+                  <span class="text-[11px] text-slate-400 mt-1 block">Atribut keuangan untuk integrasi Dashboard DSS pada fase UAS.</span>
+                </div>
+
+                <button type="submit" class="w-full py-3 bg-sky-600 hover:bg-sky-700 text-white font-semibold text-sm rounded-xl shadow-md shadow-sky-600/20 transition flex items-center justify-center gap-2">
+                  <i data-lucide="check-circle" class="w-4 h-4"></i>
+                  <span>Validasi & Terbitkan Delivery Order</span>
+                </button>
+              </form>
+            </div>
+
+            <!-- Riwayat Transaksi DO -->
+            <div class="lg:col-span-7 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col">
+              <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-4">
+                <div>
+                  <h3 class="font-bold text-slate-900 text-base">Riwayat Transaksi Delivery Order (Data_Transaksi)</h3>
+                  <p class="text-xs text-slate-500">Dokumen DO sah yang telah tervalidasi otomatis & siap diunduh sebagai PDF</p>
+                </div>
+                <span id="do-count-badge" class="px-3 py-1 rounded-full bg-sky-50 text-sky-700 text-xs font-bold border border-sky-200">2 DO Aktif</span>
+              </div>
+
+              <div class="overflow-x-auto flex-1">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                      <th class="py-3 px-4">No. DO & Waktu</th>
+                      <th class="py-3 px-4">Shipper & Vessel</th>
+                      <th class="py-3 px-4">Kontainer</th>
+                      <th class="py-3 px-4 text-right">Nominal Biaya</th>
+                      <th class="py-3 px-4 text-right">Dokumen PDF</th>
+                    </tr>
+                  </thead>
+                  <tbody id="do-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- TAB 4: ARSITEKTUR & LAPORAN MIS (BAB 2 & BAB 3)                       -->
+        <!-- ===================================================================== -->
+        <section id="tab-mis" class="tab-content hidden space-y-6">
+          <div class="bg-white p-2 rounded-2xl border border-slate-200/80 shadow-xs flex flex-wrap gap-2">
+            <button type="button" onclick="switchMisSubtab('bpmn')" id="mis-btn-bpmn" class="mis-sub-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white transition">1. Perbandingan BPMN 2.0 (As-Is vs To-Be)</button>
+            <button type="button" onclick="switchMisSubtab('infra')" id="mis-btn-infra" class="mis-sub-btn px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">2. 7 Komponen Infrastruktur TI (Laudon Ch. 5)</button>
+            <button type="button" onclick="switchMisSubtab('data')" id="mis-btn-data" class="mis-sub-btn px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">3. Kualitas & Kamus Data (Laudon Ch. 6)</button>
+          </div>
+
+          <div id="mis-sub-bpmn" class="mis-sub-content grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="bg-white p-6 rounded-2xl border border-rose-200/80 shadow-xs space-y-4">
+              <div class="flex items-center justify-between">
+                <span class="px-2.5 py-1 rounded-md bg-rose-50 text-rose-700 text-xs font-bold uppercase">Alur Berjalan (As-Is)</span>
+                <i data-lucide="clock-alert" class="w-5 h-5 text-rose-500"></i>
+              </div>
+              <h3 class="font-bold text-slate-900 text-lg">Kendala Koordinasi Manual & Batas Pukul 17.00</h3>
+              <ul class="space-y-3 text-sm text-slate-600">
+                <li class="flex items-start gap-2.5">
+                  <span class="w-5 h-5 rounded-full bg-rose-100 text-rose-700 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">1</span>
+                  <span>Pihak Depo Belawan baru mengirimkan rekap laporan status kontainer harian pada pukul <strong>17.00 WIB</strong>.</span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                  <span class="w-5 h-5 rounded-full bg-rose-100 text-rose-700 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">2</span>
+                  <span>Bagian Eksportir menerbitkan DO tanpa visibilitas kondisi fisik riil, sehingga sering terjadi konfirmasi ulang via telepon.</span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                  <span class="w-5 h-5 rounded-full bg-rose-100 text-rose-700 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">3</span>
+                  <span>Risiko tinggi unit berstatus <em>Damaged (DM)</em> tercantum pada dokumen DO dan ditolak pelanggan di lapangan.</span>
+                </li>
+              </ul>
+            </div>
+
+            <div class="bg-white p-6 rounded-2xl border border-emerald-200/80 shadow-xs space-y-4">
+              <div class="flex items-center justify-between">
+                <span class="px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700 text-xs font-bold uppercase">Alur Teroptimasi (To-Be)</span>
+                <i data-lucide="zap" class="w-5 h-5 text-emerald-500"></i>
+              </div>
+              <h3 class="font-bold text-slate-900 text-lg">Otomatisasi Validasi & Pembaruan Real-Time</h3>
+              <ul class="space-y-3 text-sm text-slate-600">
+                <li class="flex items-start gap-2.5">
+                  <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">1</span>
+                  <span>PIC Depo memperbarui status (<strong>Available / DM</strong>) serta foto kondisi fisik seketika pada jam operasional.</span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                  <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">2</span>
+                  <span>Sistem otomatis mengunci unit <strong>DM</strong> dan memvalidasi kesesuaian nomor DO & spesifikasi Reefer (RF) secara instan.</span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                  <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">3</span>
+                  <span>Dokumen DO resmi dapat langsung diunduh sebagai file <strong>PDF</strong> oleh Bagian Eksportir untuk dikirim ke pelanggan.</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <div id="mis-sub-infra" class="mis-sub-content hidden bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+            <div class="p-6 border-b border-slate-100">
+              <h3 class="font-bold text-slate-900 text-base">Pemetaan 7 Komponen Infrastruktur TI — PT Bintika Bangun Nusa</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Berdasarkan kerangka Laudon & Laudon (Chapter 5)</p>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600 uppercase">
+                    <th class="py-3.5 px-5 w-1/4">Komponen Infrastruktur TI</th>
+                    <th class="py-3.5 px-5 w-3/8">Kondisi Berjalan (As-Is)</th>
+                    <th class="py-3.5 px-5 w-3/8">Usulan Pengembangan (To-Be)</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-slate-700">
+                  <tr>
+                    <td class="py-3.5 px-5 font-bold text-slate-900">1. Computer Hardware Platforms</td>
+                    <td class="py-3.5 px-5">1 unit PC kantor eksportir serta kamera, HP, dan komputer staf depo.</td>
+                    <td class="py-3.5 px-5">Penambahan QR scanner & tablet/smartphone operasional lapangan di Depo Belawan.</td>
+                  </tr>
+                  <tr>
+                    <td class="py-3.5 px-5 font-bold text-slate-900">2. Operating System Platforms</td>
+                    <td class="py-3.5 px-5">Windows OS standar yang telah di-setup oleh perusahaan.</td>
+                    <td class="py-3.5 px-5">Windows OS (desktop kantor) terintegrasi dengan Android/iOS (perangkat mobile depo).</td>
+                  </tr>
+                  <tr>
+                    <td class="py-3.5 px-5 font-bold text-slate-900">3. Enterprise Software Applications</td>
+                    <td class="py-3.5 px-5">Portal web <em>Delivery Order Management</em> untuk penerbitan DO.</td>
+                    <td class="py-3.5 px-5">Modul terintegrasi pencarian stok kontainer, status real-time, foto fisik, & ekspor PDF DO.</td>
+                  </tr>
+                  <tr>
+                    <td class="py-3.5 px-5 font-bold text-slate-900">4. Data Management and Storage</td>
+                    <td class="py-3.5 px-5">Pencatatan DO dan laporan fisik depo masih terpisah.</td>
+                    <td class="py-3.5 px-5">Basis data terpusat berbasis cloud untuk menyatukan <code>Data_Item</code> & <code>Data_Transaksi</code>.</td>
+                  </tr>
+                  <tr>
+                    <td class="py-3.5 px-5 font-bold text-slate-900">5. Networking / Telecommunications</td>
+                    <td class="py-3.5 px-5">Koneksi internet 30 Mbps di Medan; sinyal di Depo Belawan sering down.</td>
+                    <td class="py-3.5 px-5">Optimalisasi jaringan kantor serta penguat sinyal & koneksi cadangan di Depo Belawan.</td>
+                  </tr>
+                  <tr>
+                    <td class="py-3.5 px-5 font-bold text-slate-900">6. Internet Platforms</td>
+                    <td class="py-3.5 px-5">Akses web standar untuk portal DO Management.</td>
+                    <td class="py-3.5 px-5">Web hosting HTTPS yang aman dan andal untuk sinkronisasi lintas lokasi.</td>
+                  </tr>
+                  <tr>
+                    <td class="py-3.5 px-5 font-bold text-slate-900">7. Consulting & System Integration</td>
+                    <td class="py-3.5 px-5">Pemeliharaan dilakukan secara reaktif oleh staf internal.</td>
+                    <td class="py-3.5 px-5">Layanan pendampingan instalasi, pelatihan PIC depo, & pemeliharaan sistem berkala.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="mis-sub-data" class="mis-sub-content hidden space-y-6">
+            <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs space-y-3">
+              <h3 class="font-bold text-slate-900 text-base">Aturan Pembersihan & Validasi Data (Cleansing & Validation Rules)</h3>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                <div class="p-4 rounded-xl bg-sky-50/70 border border-sky-200/80">
+                  <span class="font-bold text-sky-900 block mb-1">1. Penguncian Drop-Down & Reefer</span>
+                  <p class="text-slate-600 leading-relaxed">Status kontainer dikunci pada pilihan baku (<code>Available</code> / <code>DM</code>). Unit bertipe <code>Reefer (RF)</code> wajib menyertakan suhu dan ventilasi.</p>
+                </div>
+                <div class="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200/80">
+                  <span class="font-bold text-emerald-900 block mb-1">2. Otomatisasi Timestamp Server</span>
+                  <p class="text-slate-600 leading-relaxed">Setiap pembaruan status atau foto kondisi fisik otomatis merekam waktu server untuk menjaga kebaruan data (<em>data freshness</em>).</p>
+                </div>
+                <div class="p-4 rounded-xl bg-amber-50/70 border border-amber-200/80">
+                  <span class="font-bold text-amber-900 block mb-1">3. Validasi ISO 6346 & Role Access</span>
+                  <p class="text-slate-600 leading-relaxed">Format Container ID (4 huruf + 7 angka) tervalidasi otomatis, dan hak akses penerbitan DO dikunci khusus untuk <code>Export_Staff</code>.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
+              <h3 class="font-bold text-slate-900 text-base">Kamus Data Sederhana (Data Dictionary)</h3>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="bg-slate-900 text-white uppercase">
+                      <th class="py-3 px-4">Tabel</th>
+                      <th class="py-3 px-4">Nama Kolom / Field</th>
+                      <th class="py-3 px-4">Tipe Data</th>
+                      <th class="py-3 px-4">Kunci</th>
+                      <th class="py-3 px-4">Keterangan</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 text-slate-700">
+                    <tr>
+                      <td class="py-2.5 px-4 font-bold">Data_Pengguna</td>
+                      <td class="py-2.5 px-4 font-mono">user_id</td>
+                      <td class="py-2.5 px-4">Teks (Varchar)</td>
+                      <td class="py-2.5 px-4 font-bold text-sky-700">Primary Key</td>
+                      <td class="py-2.5 px-4">Identitas unik staf (USR-EXP-01 / USR-DEP-01) beserta hak akses peran.</td>
+                    </tr>
+                    <tr>
+                      <td class="py-2.5 px-4 font-bold">Data_Transaksi</td>
+                      <td class="py-2.5 px-4 font-mono">do_no</td>
+                      <td class="py-2.5 px-4">Teks (Varchar)</td>
+                      <td class="py-2.5 px-4 font-bold text-sky-700">Primary Key</td>
+                      <td class="py-2.5 px-4">Nomor unik dokumen Delivery Order (DO-BBN-YYYY-XXX).</td>
+                    </tr>
+                    <tr>
+                      <td class="py-2.5 px-4 font-bold">Data_Transaksi</td>
+                      <td class="py-2.5 px-4 font-mono">reefer_temp &amp; ventilation</td>
+                      <td class="py-2.5 px-4">Teks / Angka</td>
+                      <td class="py-2.5 px-4">-</td>
+                      <td class="py-2.5 px-4">Atribut khusus kontainer Reefer (RF) untuk pengaturan suhu (°C) dan bukaan ventilasi.</td>
+                    </tr>
+                    <tr>
+                      <td class="py-2.5 px-4 font-bold">Data_Transaksi</td>
+                      <td class="py-2.5 px-4 font-mono">nominal_biaya &amp; waktu_transaksi</td>
+                      <td class="py-2.5 px-4">Angka &amp; Timestamp</td>
+                      <td class="py-2.5 px-4">-</td>
+                      <td class="py-2.5 px-4">Atribut keuangan (Rp) dan waktu transaksi untuk analisis Dashboard DSS.</td>
+                    </tr>
+                    <tr>
+                      <td class="py-2.5 px-4 font-bold">Data_Item</td>
+                      <td class="py-2.5 px-4 font-mono">container_id</td>
+                      <td class="py-2.5 px-4">Teks (Varchar)</td>
+                      <td class="py-2.5 px-4 font-bold text-sky-700">Primary Key</td>
+                      <td class="py-2.5 px-4">Nomor seri ISO 6346 unit kontainer beserta status Available/DM &amp; timestamp.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: UPDATE STATUS KONTAINER (PIHAK DEPO BELAWAN)                 -->
+  <!-- ===================================================================== -->
+  <div id="update-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="camera" class="w-4 h-4 text-sky-400"></i>
+          <h3 class="font-bold text-base">Pembaruan Status & Kondisi Fisik</h3>
+        </div>
+        <button type="button" onclick="closeUpdateModal()" class="text-slate-400 hover:text-white transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="update-container-form" class="p-6 space-y-4">
+        <input type="hidden" id="edit-container-id">
+
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+          <div>
+            <span class="text-[11px] font-semibold text-slate-400 uppercase block">Container ID</span>
+            <span id="modal-container-title" class="font-mono font-bold text-base text-slate-900">WHLU7741029</span>
+          </div>
+          <span id="modal-container-spec" class="text-xs font-semibold text-slate-600 bg-white px-2.5 py-1 rounded-lg border border-slate-200">20 Feet • GP</span>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Status Operasional Baku (Menu Terkunci) *</label>
+          <select id="edit-status" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500">
+            <option value="Available">Available (Layak Muat / Siap DO)</option>
+            <option value="DM">DM (Damaged / Rusak — Kunci DO)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan Kondisi Fisik Lapangan *</label>
+          <select id="edit-condition" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500">
+            <option value="Baik, Kering & Kedap Air (Lulus Cek)">Baik, Kering & Kedap Air (Lulus Cek)</option>
+            <option value="Baik, Mesin Pendingin Normal & Kedap (Lulus PTI)">Baik, Mesin Pendingin Normal & Kedap (Lulus PTI)</option>
+            <option value="Dinding Penyok / Bocor (Perlu Las)">Dinding Penyok / Bocor (Perlu Las)</option>
+            <option value="Lantai Kayu Lapuk / Basah">Lantai Kayu Lapuk / Basah</option>
+            <option value="Pintu & Karet Seal Rusak">Pintu & Karet Seal Rusak</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Unggah Bukti Foto Inspeksi Lapangan</label>
+          <div class="flex items-center gap-3 p-3 border border-dashed border-slate-300 rounded-xl bg-slate-50/50">
+            <img id="modal-photo-preview" src="https://placehold.co/120x80/0f172a/38bdf8?text=FOTO+UNIT" alt="Preview" class="w-20 h-14 object-cover rounded-lg border border-slate-200">
+            <div class="flex-1">
+              <button type="button" onclick="simulatePhotoCapture()" class="px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg text-xs font-semibold text-slate-700 transition inline-flex items-center gap-1.5">
+                <i data-lucide="aperture" class="w-3.5 h-3.5 text-sky-600"></i> Ambil Foto Terbaru
+              </button>
+              <span class="text-[11px] text-slate-400 block mt-1">Timestamp otomatis tercatat saat disimpan.</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-2 flex justify-end gap-2.5">
+          <button type="button" onclick="closeUpdateModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition">Batal</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold transition shadow-xs">Simpan & Sinkronkan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: TAMBAH UNIT KONTAINER BARU                                   -->
+  <!-- ===================================================================== -->
+  <div id="add-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <h3 class="font-bold text-base">Registrasi Unit Kontainer Baru</h3>
+        <button type="button" onclick="closeAddContainerModal()" class="text-slate-400 hover:text-white transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="add-container-form" novalidate class="p-6 space-y-4">
+        <div id="add-modal-error" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start gap-2">
+          <i data-lucide="alert-circle" class="w-4 h-4 text-rose-600 shrink-0 mt-0.5"></i>
+          <span id="add-modal-error-text" class="font-medium leading-relaxed">Pesan kesalahan validasi.</span>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Container ID (Format 4 Huruf + 7 Angka) *</label>
+          <input type="text" id="new-container-id" maxlength="11" oninput="hideAddModalError()" placeholder="Contoh: WHLU9876543" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white">
+          <span class="text-[11px] text-slate-400 mt-1 block">Validasi ISO 6346: 4 huruf kapital + 7 digit angka (tanpa spasi).</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Ukuran *</label>
+            <select id="new-container-size" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium">
+              <option value="20 Feet">20 Feet</option>
+              <option value="40 Feet">40 Feet</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Tipe *</label>
+            <select id="new-container-type" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium">
+              <option value="General Purpose (GP)">General Purpose (GP)</option>
+              <option value="High Cube (HC)">High Cube (HC)</option>
+              <option value="Reefer (RF)">Reefer (RF)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Status Awal *</label>
+          <select id="new-container-status" onchange="syncNewContainerCondition()" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold">
+            <option value="Available">Available</option>
+            <option value="DM">DM (Damaged)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Kondisi Fisik Awal *</label>
+          <input type="text" id="new-container-condition" value="Baik, Kering & Kedap Air (Lulus Cek)" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white">
+        </div>
+
+        <div class="pt-2 flex justify-end gap-2.5">
+          <button type="button" onclick="closeAddContainerModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition">Batal</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">Simpan Unit</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: PRATINJAU & DOWNLOAD/PRINT PDF DELIVERY ORDER (DO) RESMI     -->
+  <!-- ===================================================================== -->
+  <div id="do-pdf-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-xs p-3 sm:p-6 overflow-y-auto">
+    <div id="do-pdf-modal-card" class="bg-white rounded-2xl max-w-3xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+      
+      <!-- Modal Action Bar (Hidden when printing) -->
+      <div class="px-5 py-3.5 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-3 no-print">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-sky-500/20 text-sky-400 flex items-center justify-center">
+            <i data-lucide="file-check-2" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-sm">Dokumen Resmi Delivery Order (Siap Unduh & Kirim PDF)</h3>
+            <p class="text-[11px] text-slate-400">Klik Download PDF untuk langsung menyimpan file .pdf ke perangkat Anda</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="btn-download-do-pdf" onclick="downloadDOPdfFile()" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 disabled:opacity-60 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
+            <i data-lucide="download" class="w-4 h-4"></i> <span id="btn-download-do-pdf-label">Download PDF</span>
+          </button>
+          <button type="button" onclick="printDODocument()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold transition flex items-center gap-1.5">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i> Print
+          </button>
+          <button type="button" onclick="closeDOPdfModal()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Printable Official Delivery Order Sheet (A4 Document Layout) -->
+      <div id="do-printable-sheet" class="p-6 sm:p-10 bg-white text-slate-900 space-y-6">
+        
+        <!-- Document Letterhead -->
+        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-5 border-b-2 border-slate-900">
+          <div class="flex items-start gap-3.5">
+            <div class="w-12 h-12 rounded-xl bg-slate-900 text-white flex items-center justify-center font-bold text-lg tracking-tight shrink-0">
+              BBN
+            </div>
+            <div>
+              <h1 class="text-lg font-bold tracking-tight text-slate-900 uppercase">PT BINTIKA BANGUN NUSA</h1>
+              <p class="text-xs font-semibold text-sky-700">CONTAINER DEPOT & SHIPPING AGENCY SERVICES (WAN HAI LINES AGENT)</p>
+              <p class="text-[11px] text-slate-500 mt-1">Kantor Operasional: Jl. Kol. Yos Sudarso, Medan • Depot: Kawasan Pelabuhan Belawan, Sumatera Utara</p>
+            </div>
+          </div>
+          <div class="sm:text-right">
+            <span class="inline-block px-3 py-1 rounded-md bg-slate-900 text-white text-xs font-bold tracking-widest uppercase">DELIVERY ORDER (DO)</span>
+            <p id="pdf-do-no" class="font-mono font-bold text-base text-sky-700 mt-1.5">DO-BBN-2026-001</p>
+            <p id="pdf-do-timestamp" class="text-[11px] text-slate-500 font-mono">2026-11-26 10:18:04 WIB</p>
+          </div>
+        </div>
+
+        <!-- Shipper & Voyage Info Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Kepada Yth. / Pelanggan (Shipper)</span>
+            <p id="pdf-shipper" class="text-sm font-bold text-slate-900">PT. Soci Mas</p>
+            <p class="text-slate-600 leading-relaxed">Harap diserahkan 1 (satu) unit kontainer kosong dalam kondisi layak muat sesuai rincian dokumen ini di <strong>Depo Belawan</strong>.</p>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Informasi Pelayaran (Vessel Details)</span>
+            <div class="grid grid-cols-3 gap-1">
+              <span class="text-slate-500">Vessel / Voy:</span>
+              <span id="pdf-vessel" class="col-span-2 font-bold text-slate-900">WAN HAI 312 / V.045</span>
+            </div>
+            <div class="grid grid-cols-3 gap-1">
+              <span class="text-slate-500">Estimasi ETD:</span>
+              <span id="pdf-etd" class="col-span-2 font-bold text-slate-900">2026-11-29</span>
+            </div>
+            <div class="grid grid-cols-3 gap-1">
+              <span class="text-slate-500">Lokasi Ambil:</span>
+              <span class="col-span-2 font-semibold text-slate-800">Depot BBN Belawan</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Container Details Table -->
+        <div class="border border-slate-300 rounded-xl overflow-hidden">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-900 text-white uppercase text-[11px]">
+                <th class="py-3 px-4">Container ID (ISO 6346)</th>
+                <th class="py-3 px-4">Ukuran & Tipe</th>
+                <th class="py-3 px-4">Status Depo</th>
+                <th class="py-3 px-4 text-right">Biaya Administrasi & Lift-On</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              <tr>
+                <td id="pdf-container-id" class="py-3.5 px-4 font-mono font-bold text-sm text-slate-900">WHLU7741029</td>
+                <td id="pdf-container-spec" class="py-3.5 px-4 font-semibold text-slate-800">20 Feet — General Purpose (GP)</td>
+                <td class="py-3.5 px-4">
+                  <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[11px]">AVAILABLE (TERVALIDASI)</span>
+                </td>
+                <td id="pdf-nominal" class="py-3.5 px-4 text-right font-bold text-sm text-slate-900">Rp 1.500.000</td>
+              </tr>
+              <tr>
+                <td colspan="4" class="py-2.5 px-4 bg-slate-50 text-[11px] text-slate-600">
+                  <strong>Catatan Kondisi Fisik Depo:</strong> <span id="pdf-container-condition">Baik, Kering & Kedap Air (Lulus Cek)</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Conditional Reefer (RF) Special Instructions Box on PDF -->
+        <div id="pdf-reefer-box" class="hidden p-4 rounded-xl bg-cyan-50 border-2 border-cyan-600/40 text-xs space-y-2">
+          <div class="flex items-center gap-2 text-cyan-950 font-bold uppercase tracking-wide">
+            <i data-lucide="snowflake" class="w-4 h-4 text-cyan-700"></i>
+            <span>Instruksi Wajib Pengaturan Reefer Container (RF)</span>
+          </div>
+          <div class="grid grid-cols-2 gap-4 pt-1">
+            <div class="bg-white p-2.5 rounded-lg border border-cyan-200">
+              <span class="text-[10px] text-slate-500 uppercase font-semibold block">Setting Temperature</span>
+              <span id="pdf-rf-temp" class="text-base font-mono font-bold text-cyan-900">-18.0°C</span>
+            </div>
+            <div class="bg-white p-2.5 rounded-lg border border-cyan-200">
+              <span class="text-[10px] text-slate-500 uppercase font-semibold block">Setting Ventilasi</span>
+              <span id="pdf-rf-vent" class="text-base font-mono font-bold text-cyan-900">Closed (0 CBM/h)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Terms & Digital Verification Footer -->
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 pt-2 items-end text-xs">
+          <div class="sm:col-span-7 space-y-1.5 text-[11px] text-slate-500">
+            <p class="font-bold text-slate-700 uppercase">Syarat & Ketentuan Pengambilan Kontainer:</p>
+            <p>1. Dokumen Delivery Order (DO) ini diterbitkan secara elektronik dan telah tervalidasi <em>real-time</em> dengan stok Depo Belawan.</p>
+            <p>2. Pengemudi / perwakilan shipper wajib menunjukkan dokumen DO ini beserta surat jalan di gerbang masuk Depot PT BBN Belawan.</p>
+            <p>3. Perubahan pengaturan suhu/ventilasi Reefer di luar instruksi DO harus mendapat persetujuan tertulis Bagian Eksportir.</p>
+          </div>
+
+          <div class="sm:col-span-5 flex flex-col items-end justify-between space-y-4">
+            <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-center gap-3 w-full">
+              <div class="w-11 h-11 rounded-lg bg-slate-900 text-white flex items-center justify-center shrink-0">
+                <i data-lucide="qr-code" class="w-7 h-7"></i>
+              </div>
+              <div class="min-w-0">
+                <span class="text-[10px] font-bold text-emerald-700 uppercase block">Verified Digital DO</span>
+                <span id="pdf-qr-code-text" class="font-mono text-[11px] font-bold text-slate-800 truncate block">DO-BBN-2026-001</span>
+                <span class="text-[10px] text-slate-500 block">Validasi Sistem Otomatis</span>
+              </div>
+            </div>
+
+            <div class="text-right w-full pt-2 border-t border-slate-200">
+              <p class="text-[11px] text-slate-500">Diterbitkan oleh Bagian Eksportir Medan,</p>
+              <p id="pdf-issuer-name" class="font-bold text-slate-900 mt-4">Rina Wijaya (USR-EXP-01)</p>
+              <p class="text-[10px] text-slate-400">PT Bintika Bangun Nusa</p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 4: KONFIRMASI RESET DATA DEMO (PENGGANTI confirm())               -->
+  <!-- ===================================================================== -->
+  <div id="reset-confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-6 py-4 bg-rose-950 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="rotate-ccw" class="w-5 h-5 text-rose-400"></i>
+          <h3 class="font-bold text-base">Reset ke Data Demo Awal?</h3>
+        </div>
+        <button type="button" onclick="closeResetConfirmModal()" class="text-rose-200 hover:text-white transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-6 space-y-4">
+        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+          Seluruh unit kontainer baru, perubahan status Depo Belawan, dan riwayat Delivery Order (DO) yang tersimpan di browser akan dihapus dan dikembalikan ke data awal sistem.
+        </p>
+        <div class="flex justify-end gap-2.5 pt-2">
+          <button type="button" onclick="closeResetConfirmModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition">
+            Batal
+          </button>
+          <button type="button" onclick="executeResetDemoData()" class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition shadow-xs flex items-center gap-1.5">
+            <i data-lucide="trash-2" class="w-4 h-4"></i> Ya, Reset Sekarang
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Application Logic & State Management -->
+  <script>
+    // =========================================================================
+    // 1. PERSISTENT STORAGE KEYS & DEFAULT INITIAL DATA
+    // =========================================================================
+    const STORAGE_KEYS = {
+      CONTAINERS: 'bbn_mis_containers_v1',
+      TRANSACTIONS: 'bbn_mis_transactions_v1',
+      LOGS: 'bbn_mis_activity_logs_v1',
+      CURRENT_USER: 'bbn_mis_current_user_v1'
+    };
+
+    const users = [
+      {
+        user_id: 'USR-EXP-01',
+        password: '123',
+        nama_lengkap: 'Rina Wijaya',
+        peran: 'Export_Staff',
+        label_peran: 'Bagian Eksportir',
+        lokasi: 'Kantor Medan',
+        avatar: 'EX'
+      },
+      {
+        user_id: 'USR-EXP-03',
+        password: '12345',
+        nama_lengkap: 'Jasen Hogan',
+        peran: 'Export_Staff', // Akses penuh (termasuk terbitkan DO & PDF)
+        label_peran: 'Bagian Eksportir',
+        lokasi: 'Kantor Medan',
+        avatar: 'EG'
+      },
+      {
+        user_id: 'USR-DEP-01',
+        password: '123',
+        nama_lengkap: 'Budi Santoso',
+        peran: 'Depo_Staff',
+        label_peran: 'Pihak Depo Belawan',
+        lokasi: 'Depo Belawan',
+        avatar: 'DP'
+      }
+    ];
+
+    const defaultContainers = [
+      {
+        container_id: 'WHLU7741029',
+        ukuran: '20 Feet',
+        tipe: 'General Purpose (GP)',
+        status_operasional: 'Available',
+        kondisi_fisik: 'Baik, Kering & Kedap Air (Lulus Cek)',
+        waktu_pembaruan: '2026-11-26 10:05:33 WIB',
+        foto_url: 'https://placehold.co/120x80/065f46/a7f3d0?text=OK+1029'
+      },
+      {
+        container_id: 'WHLU5582910',
+        ukuran: '40 Feet',
+        tipe: 'General Purpose (GP)',
+        status_operasional: 'Available',
+        kondisi_fisik: 'Baik, Kering & Kedap Air (Lulus Cek)',
+        waktu_pembaruan: '2026-11-26 11:20:45 WIB',
+        foto_url: 'https://placehold.co/120x80/065f46/a7f3d0?text=OK+2910'
+      },
+      {
+        container_id: 'WHSU1211111',
+        ukuran: '40 Feet',
+        tipe: 'Reefer (RF)',
+        status_operasional: 'Available',
+        kondisi_fisik: 'Baik, Mesin Pendingin Normal & Kedap (Lulus PTI)',
+        waktu_pembaruan: '2026-11-26 12:10:15 WIB',
+        foto_url: 'https://placehold.co/120x80/0e7490/cffafe?text=RF+1111'
+      },
+      {
+        container_id: 'WHLU2048912',
+        ukuran: '20 Feet',
+        tipe: 'General Purpose (GP)',
+        status_operasional: 'DM',
+        kondisi_fisik: 'Dinding Penyok / Bocor (Perlu Las)',
+        waktu_pembaruan: '2026-11-26 13:42:19 WIB',
+        foto_url: 'https://placehold.co/120x80/9f1239/fecdd3?text=DM+8912'
+      },
+      {
+        container_id: 'WHLU8839201',
+        ukuran: '40 Feet',
+        tipe: 'High Cube (HC)',
+        status_operasional: 'DM',
+        kondisi_fisik: 'Pintu & Karet Seal Rusak',
+        waktu_pembaruan: '2026-11-26 09:50:12 WIB',
+        foto_url: 'https://placehold.co/120x80/9f1239/fecdd3?text=DM+9201'
+      },
+      {
+        container_id: 'WHLU9102348',
+        ukuran: '20 Feet',
+        tipe: 'General Purpose (GP)',
+        status_operasional: 'Available',
+        kondisi_fisik: 'Baik, Kering & Kedap Air (Lulus Cek)',
+        waktu_pembaruan: '2026-11-26 08:30:00 WIB',
+        foto_url: 'https://placehold.co/120x80/065f46/a7f3d0?text=OK+2348'
+      }
+    ];
+
+    const defaultTransactions = [
+      {
+        do_no: 'DO-BBN-2026-001',
+        tanggal_do: '2026-11-26',
+        shipper_nama: 'PT. Soci Mas',
+        container_id: 'WHLU7741029',
+        container_type: 'General Purpose (GP)',
+        reefer_temp: null,
+        reefer_ventilation: null,
+        vessel_voyage: 'WAN HAI 312 / V.045',
+        etd: '2026-11-29',
+        nominal_biaya: 1500000,
+        issued_by: 'Rina Wijaya (USR-EXP-01)',
+        waktu_transaksi: '2026-11-26 10:18:04 WIB'
+      },
+      {
+        do_no: 'DO-BBN-2026-002',
+        tanggal_do: '2026-11-26',
+        shipper_nama: 'PT. Wilmar Nabati Indonesia',
+        container_id: 'WHLU5582910',
+        container_type: 'General Purpose (GP)',
+        reefer_temp: null,
+        reefer_ventilation: null,
+        vessel_voyage: 'WAN HAI 508 / V.112',
+        etd: '2026-11-30',
+        nominal_biaya: 2250000,
+        issued_by: 'Rina Wijaya (USR-EXP-01)',
+        waktu_transaksi: '2026-11-26 11:45:22 WIB'
+      }
+    ];
+
+    const defaultActivityLogs = [
+      {
+        type: 'do',
+        title: 'DO-BBN-2026-002 Diterbitkan untuk PT. Wilmar Nabati Indonesia',
+        desc: 'Unit WHLU5582910 tervalidasi otomatis & siap diambil di Depo Belawan.',
+        time: '11:45 WIB'
+      },
+      {
+        type: 'alert',
+        title: 'Status WHLU2048912 ditandai DM (Damaged)',
+        desc: 'PIC Depo Belawan melampirkan bukti foto dinding bocor. Unit dikunci dari penerbitan DO.',
+        time: '13:42 WIB'
+      },
+      {
+        type: 'update',
+        title: 'Unit Reefer WHSU1211111 Lulus Inspeksi PTI',
+        desc: 'PIC Depo Belawan memperbarui status menjadi Available (Tersinkronisasi Real-Time).',
+        time: '12:10 WIB'
+      }
+    ];
+
+    function loadFromStorage(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return JSON.parse(JSON.stringify(fallback));
+        const parsed = JSON.parse(raw);
+        return parsed !== null ? parsed : JSON.parse(JSON.stringify(fallback));
+      } catch (err) {
+        console.warn('Gagal membaca localStorage:', key, err);
+        return JSON.parse(JSON.stringify(fallback));
+      }
+    }
+
+    function saveAllStateToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.CONTAINERS, JSON.stringify(containers));
+        localStorage.setItem(STORAGE_KEYS.TRANSACTIONS, JSON.stringify(transactions));
+        localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(activityLogs));
+        if (currentUser) {
+          localStorage.setItem(STORAGE_KEYS.CURRENT_USER, currentUser.user_id);
+        }
+        const badge = document.getElementById('storage-status-badge');
+        if (badge) {
+          badge.textContent = 'Tersimpan Otomatis';
+        }
+      } catch (err) {
+        console.error('Gagal menyimpan ke localStorage:', err);
+      }
+    }
+
+    let containers = loadFromStorage(STORAGE_KEYS.CONTAINERS, defaultContainers);
+    let transactions = loadFromStorage(STORAGE_KEYS.TRANSACTIONS, defaultTransactions);
+    let activityLogs = loadFromStorage(STORAGE_KEYS.LOGS, defaultActivityLogs);
+    let currentUser = users[0];
+
+    function openResetConfirmModal() {
+      const modal = document.getElementById('reset-confirm-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeResetConfirmModal() {
+      const modal = document.getElementById('reset-confirm-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function executeResetDemoData() {
+      try {
+        localStorage.removeItem(STORAGE_KEYS.CONTAINERS);
+        localStorage.removeItem(STORAGE_KEYS.TRANSACTIONS);
+        localStorage.removeItem(STORAGE_KEYS.LOGS);
+      } catch (err) {
+        console.warn('Gagal menghapus key localStorage:', err);
+      }
+
+      containers = JSON.parse(JSON.stringify(defaultContainers));
+      transactions = JSON.parse(JSON.stringify(defaultTransactions));
+      activityLogs = JSON.parse(JSON.stringify(defaultActivityLogs));
+      saveAllStateToStorage();
+
+      closeResetConfirmModal();
+      generateDONumber();
+      renderAll();
+      showToast(
+        'Data Demo Direset',
+        'Seluruh data kontainer dan riwayat Delivery Order telah dikembalikan ke data awal.',
+        'warning'
+      );
+    }
+
+    function getCurrentTimestamp() {
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())} WIB`;
+    }
+
+    function getShortTime() {
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      return `${pad(now.getHours())}:${pad(now.getMinutes())} WIB`;
+    }
+
+    function formatRupiah(num) {
+      return 'Rp ' + Number(num).toLocaleString('id-ID');
+    }
+
+    function showToast(title, message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-slate-900 border-emerald-500 text-white',
+        warning: 'bg-slate-900 border-amber-500 text-white',
+        error: 'bg-rose-950 border-rose-500 text-white'
+      };
+      const iconName = type === 'success' ? 'check-circle-2' : (type === 'warning' ? 'alert-triangle' : 'x-circle');
+      const iconColor = type === 'success' ? 'text-emerald-400' : (type === 'warning' ? 'text-amber-400' : 'text-rose-400');
+
+      toast.className = `pointer-events-auto p-4 rounded-2xl border-l-4 shadow-xl flex items-start gap-3 transition-all duration-300 transform translate-y-0 ${colors[type] || colors.success}`;
+      toast.innerHTML = `
+        <i data-lucide="${iconName}" class="w-5 h-5 ${iconColor} shrink-0 mt-0.5"></i>
+        <div class="flex-1 min-w-0">
+          <p class="text-xs font-bold tracking-wide">${title}</p>
+          <p class="text-xs text-slate-300 mt-0.5 leading-relaxed">${message}</p>
+        </div>
+      `;
+      container.appendChild(toast);
+      lucide.createIcons();
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateX(20px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 4200);
+    }
+
+    // =========================================================================
+    // 2. ROLE-BASED ACCESS CONTROL (RBAC) & LOGIN LOGIC
+    // =========================================================================
+    function openLoginScreen() {
+      document.getElementById('login-error-banner').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function applyRolePermissions() {
+      const isExport = currentUser.peran === 'Export_Staff';
+
+      // Update Sidebar & Header User Info
+      document.getElementById('sidebar-avatar').textContent = currentUser.avatar;
+      document.getElementById('sidebar-avatar').className = isExport
+        ? 'w-9 h-9 rounded-xl bg-sky-500/20 text-sky-400 flex items-center justify-center font-bold text-xs border border-sky-500/30 shrink-0'
+        : 'w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold text-xs border border-emerald-500/30 shrink-0';
+
+      document.getElementById('sidebar-user-name').textContent = `${currentUser.nama_lengkap} (${currentUser.label_peran})`;
+      document.getElementById('sidebar-user-role').textContent = `${currentUser.lokasi} • ${currentUser.user_id}`;
+      document.getElementById('mobile-role-label').textContent = currentUser.label_peran;
+
+      // Update Quick Role Switcher Pills
+      const expPill = document.getElementById('quick-role-exp');
+      const depPill = document.getElementById('quick-role-dep');
+      if (isExport) {
+        expPill.className = 'py-1.5 px-2 rounded-lg text-[11px] font-bold transition bg-sky-600 text-white';
+        depPill.className = 'py-1.5 px-2 rounded-lg text-[11px] font-bold transition text-slate-400 hover:text-white';
+      } else {
+        expPill.className = 'py-1.5 px-2 rounded-lg text-[11px] font-bold transition text-slate-400 hover:text-white';
+        depPill.className = 'py-1.5 px-2 rounded-lg text-[11px] font-bold transition bg-emerald-600 text-white';
+      }
+
+      // Update Topbar Mode Pill
+      const topBadge = document.getElementById('topbar-role-badge');
+      topBadge.textContent = isExport
+        ? 'Mode: Bagian Eksportir (Akses Penuh + Terbit DO PDF)'
+        : 'Mode: Pihak Depo Belawan (Kelola Kontainer & Status)';
+      topBadge.className = isExport
+        ? 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-50 text-sky-700 border border-sky-200'
+        : 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
+
+      // Restrict Penerbitan DO tab for Depo Staff
+      const doNavBtn = document.getElementById('nav-btn-do');
+      if (isExport) {
+        doNavBtn.classList.remove('hidden');
+      } else {
+        doNavBtn.classList.add('hidden');
+        // If currently viewing DO tab, redirect to Depo Belawan tab
+        if (!document.getElementById('tab-do').classList.contains('hidden')) {
+          switchTab('depo');
+        }
+      }
+    }
+
+    function loginWithAccount(userId, isQuickSwitch = false) {
+      const found = users.find(u => u.user_id === userId);
+      if (!found) return;
+
+      currentUser = found;
+      saveAllStateToStorage();
+      document.getElementById('login-screen').classList.add('hidden');
+      applyRolePermissions();
+      renderAll();
+
+      showToast(
+        `Masuk sebagai ${found.label_peran}`,
+        found.peran === 'Export_Staff'
+          ? 'Akses penuh aktif: Anda dapat mengelola kontainer, menerbitkan DO, dan mencetak PDF.'
+          : 'Akses Depo Belawan aktif: Anda dapat menambah unit baru dan memperbarui status fisik kontainer.',
+        'success'
+      );
+    }
+
+    document.getElementById('login-form').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const errBanner = document.getElementById('login-error-banner');
+      const errText = document.getElementById('login-error-text');
+      const uid = document.getElementById('login-userid').value.trim().toUpperCase();
+      const pwd = document.getElementById('login-password').value.trim();
+
+      const matched = users.find(u => u.user_id === uid && u.password === pwd);
+      if (!matched) {
+        errText.textContent = 'Kredensial tidak valid. Gunakan USR-EXP-01 atau USR-DEP-01 dengan password "123".';
+        errBanner.classList.remove('hidden');
+        lucide.createIcons();
+        return;
+      }
+
+      errBanner.classList.add('hidden');
+      loginWithAccount(matched.user_id);
+    });
+
+    // =========================================================================
+    // 3. NAVIGATION & TAB SWITCHING
+    // =========================================================================
+    const tabMeta = {
+      dashboard: {
+        title: 'Dashboard & Monitoring Real-Time',
+        subtitle: 'Pemantauan ketersediaan kontainer Wanhai & penerbitan Delivery Order secara langsung'
+      },
+      depo: {
+        title: 'Manajemen Kontainer — Depo Belawan (Data_Item)',
+        subtitle: 'Inspeksi fisik, penguncian status Available/DM, dan pencatatan waktu otomatis'
+      },
+      do: {
+        title: 'Penerbitan Delivery Order — Kantor Medan (Data_Transaksi)',
+        subtitle: 'Validasi otomatis nomor DO, penguncian status Available, & spesifikasi wajib Reefer (RF)'
+      },
+      mis: {
+        title: 'Ringkasan Arsitektur & Laporan MIS',
+        subtitle: 'Dokumentasi BPMN 2.0 (As-Is vs To-Be), 7 Komponen Infrastruktur TI, & Kamus Data'
+      }
+    };
+
+    function switchTab(tabId) {
+      // Guard DO tab if logged in as Depo Staff
+      if (tabId === 'do' && currentUser.peran !== 'Export_Staff') {
+        showToast('Akses Ditolak', 'Hanya Bagian Eksportir yang berwenang menerbitkan Delivery Order (DO).', 'warning');
+        return;
+      }
+
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.dataset.tab === tabId) {
+          btn.classList.remove('text-slate-400', 'hover:text-white', 'hover:bg-slate-800/70');
+          btn.classList.add('bg-sky-600', 'text-white', 'shadow-md', 'shadow-sky-950/50');
+        } else {
+          btn.classList.remove('bg-sky-600', 'text-white', 'shadow-md', 'shadow-sky-950/50');
+          btn.classList.add('text-slate-400', 'hover:text-white', 'hover:bg-slate-800/70');
+        }
+      });
+
+      document.getElementById('page-title').textContent = tabMeta[tabId].title;
+      document.getElementById('page-subtitle').textContent = tabMeta[tabId].subtitle;
+      closeMobileSidebar();
+    }
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // Mobile Sidebar Toggle
+    const sidebar = document.getElementById('sidebar');
+    const backdrop = document.getElementById('sidebar-backdrop');
+    document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+      sidebar.classList.remove('-translate-x-full');
+      backdrop.classList.remove('hidden');
+    });
+    function closeMobileSidebar() {
+      sidebar.classList.add('-translate-x-full');
+      backdrop.classList.add('hidden');
+    }
+    backdrop.addEventListener('click', closeMobileSidebar);
+
+    // MIS Report Subtabs
+    function switchMisSubtab(subId) {
+      document.querySelectorAll('.mis-sub-content').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`mis-sub-${subId}`).classList.remove('hidden');
+
+      document.querySelectorAll('.mis-sub-btn').forEach(btn => {
+        btn.className = 'mis-sub-btn px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition';
+      });
+      document.getElementById(`mis-btn-${subId}`).className = 'mis-sub-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white transition';
+    }
+
+    // =========================================================================
+    // 4. RENDERING FUNCTIONS (DASHBOARD, CONTAINERS, DO)
+    // =========================================================================
+    function renderAll() {
+      renderDashboard();
+      renderContainersTable();
+      renderDOFormOptions();
+      renderDOTable();
+      lucide.createIcons();
+    }
+
+    function renderDashboard() {
+      const total = containers.length;
+      const availableCount = containers.filter(c => c.status_operasional === 'Available').length;
+      const dmCount = containers.filter(c => c.status_operasional === 'DM').length;
+      const doCount = transactions.length;
+      const totalRev = transactions.reduce((acc, t) => acc + Number(t.nominal_biaya), 0);
+
+      document.getElementById('kpi-total').textContent = total;
+      document.getElementById('kpi-available').textContent = availableCount;
+      document.getElementById('kpi-dm').textContent = dmCount;
+      document.getElementById('kpi-do').textContent = doCount;
+      document.getElementById('kpi-revenue').textContent = `Total: ${formatRupiah(totalRev)}`;
+
+      const pctAvail = total ? Math.round((availableCount / total) * 100) : 0;
+      const pctDm = total ? Math.round((dmCount / total) * 100) : 0;
+
+      document.getElementById('bar-available').style.width = `${pctAvail}%`;
+      document.getElementById('bar-available-label').textContent = `${pctAvail}% (${availableCount} unit)`;
+
+      document.getElementById('bar-dm').style.width = `${pctDm}%`;
+      document.getElementById('bar-dm-label').textContent = `${pctDm}% (${dmCount} unit)`;
+
+      const count20 = containers.filter(c => c.ukuran === '20 Feet').length;
+      const count40 = containers.filter(c => c.ukuran === '40 Feet').length;
+      document.getElementById('stat-20ft').textContent = `${count20} Unit`;
+      document.getElementById('stat-40ft').textContent = `${count40} Unit`;
+
+      const feedEl = document.getElementById('activity-feed');
+      feedEl.innerHTML = activityLogs.map(log => {
+        const iconMap = {
+          update: { icon: 'refresh-cw', bg: 'bg-sky-50 text-sky-600 border-sky-100' },
+          alert: { icon: 'alert-triangle', bg: 'bg-rose-50 text-rose-600 border-rose-100' },
+          do: { icon: 'file-check', bg: 'bg-emerald-50 text-emerald-600 border-emerald-100' }
+        };
+        const style = iconMap[log.type] || iconMap.update;
+        return `
+          <div class="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/70 flex items-start gap-3">
+            <div class="w-8 h-8 rounded-lg ${style.bg} border flex items-center justify-center shrink-0 mt-0.5">
+              <i data-lucide="${style.icon}" class="w-4 h-4"></i>
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <p class="text-xs font-bold text-slate-900 truncate">${log.title}</p>
+                <span class="text-[11px] font-mono text-slate-400 shrink-0">${log.time}</span>
+              </div>
+              <p class="text-xs text-slate-600 mt-0.5 leading-relaxed">${log.desc}</p>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderContainersTable() {
+      const searchVal = document.getElementById('filter-search').value.toLowerCase();
+      const statusVal = document.getElementById('filter-status').value;
+      const sizeVal = document.getElementById('filter-size').value;
+
+      const filtered = containers.filter(c => {
+        const matchSearch = c.container_id.toLowerCase().includes(searchVal) || c.kondisi_fisik.toLowerCase().includes(searchVal) || c.tipe.toLowerCase().includes(searchVal);
+        const matchStatus = statusVal === 'ALL' || c.status_operasional === statusVal;
+        const matchSize = sizeVal === 'ALL' || c.ukuran === sizeVal;
+        return matchSearch && matchStatus && matchSize;
+      });
+
+      const tbody = document.getElementById('container-table-body');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400 text-sm">Tidak ada unit kontainer yang sesuai dengan filter.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(c => {
+        const isAvail = c.status_operasional === 'Available';
+        const badgeClass = isAvail
+          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+          : 'bg-rose-50 text-rose-700 border-rose-200';
+        const dotClass = isAvail ? 'bg-emerald-500' : 'bg-rose-500';
+        const isReefer = c.tipe === 'Reefer (RF)';
+
+        return `
+          <tr class="hover:bg-slate-50/90 transition">
+            <td class="py-3.5 px-5 font-mono font-bold text-slate-900">${c.container_id}</td>
+            <td class="py-3.5 px-5">
+              <div class="font-semibold text-slate-800">${c.ukuran}</div>
+              <div class="text-xs ${isReefer ? 'text-cyan-700 font-semibold' : 'text-slate-500'}">${c.tipe}</div>
+            </td>
+            <td class="py-3.5 px-5">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border ${badgeClass}">
+                <span class="w-1.5 h-1.5 rounded-full ${dotClass}"></span>
+                ${c.status_operasional}
+              </span>
+            </td>
+            <td class="py-3.5 px-5">
+              <div class="flex items-center gap-3">
+                <img src="${c.foto_url}" alt="${c.container_id}" class="w-12 h-8 object-cover rounded border border-slate-200 shrink-0">
+                <span class="text-xs text-slate-700 max-w-xs">${c.kondisi_fisik}</span>
+              </div>
+            </td>
+            <td class="py-3.5 px-5">
+              <span class="text-xs font-mono text-slate-500 bg-slate-100 px-2 py-1 rounded-md">${c.waktu_pembaruan}</span>
+            </td>
+            <td class="py-3.5 px-5 text-right">
+              <button type="button" onclick="openUpdateModal('${c.container_id}')" class="px-3 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 rounded-lg text-xs font-semibold transition inline-flex items-center gap-1.5">
+                <i data-lucide="edit-3" class="w-3.5 h-3.5"></i> Update Status
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('filter-search').addEventListener('input', renderContainersTable);
+    document.getElementById('filter-status').addEventListener('change', renderContainersTable);
+    document.getElementById('filter-size').addEventListener('change', renderContainersTable);
+
+    // =========================================================================
+    // 5. MODAL LOGIC: DEPO UPDATE & ADD CONTAINER
+    // =========================================================================
+    function openUpdateModal(containerId) {
+      const unit = containers.find(c => c.container_id === containerId);
+      if (!unit) return;
+
+      document.getElementById('edit-container-id').value = unit.container_id;
+      document.getElementById('modal-container-title').textContent = unit.container_id;
+      document.getElementById('modal-container-spec').textContent = `${unit.ukuran} • ${unit.tipe}`;
+      document.getElementById('edit-status').value = unit.status_operasional;
+
+      const condSelect = document.getElementById('edit-condition');
+      const hasOption = Array.from(condSelect.options).some(opt => opt.value === unit.kondisi_fisik);
+      condSelect.value = hasOption ? unit.kondisi_fisik : 'Baik, Kering & Kedap Air (Lulus Cek)';
+
+      document.getElementById('modal-photo-preview').src = unit.foto_url;
+
+      const modal = document.getElementById('update-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeUpdateModal() {
+      const modal = document.getElementById('update-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function simulatePhotoCapture() {
+      const id = document.getElementById('edit-container-id').value;
+      const status = document.getElementById('edit-status').value;
+      const timeTag = new Date().getMinutes() + '' + new Date().getSeconds();
+      const newUrl = status === 'Available'
+        ? `https://placehold.co/120x80/065f46/a7f3d0?text=OK+${id.slice(-4)}_${timeTag}`
+        : `https://placehold.co/120x80/9f1239/fecdd3?text=DM+${id.slice(-4)}_${timeTag}`;
+      document.getElementById('modal-photo-preview').src = newUrl;
+      showToast('Foto Bukti Diperbarui', 'Foto inspeksi fisik berhasil diambil dan ditandai koordinat Depo Belawan.', 'success');
+    }
+
+    document.getElementById('update-container-form').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const id = document.getElementById('edit-container-id').value;
+      const newStatus = document.getElementById('edit-status').value;
+      const newCondition = document.getElementById('edit-condition').value;
+      const newPhoto = document.getElementById('modal-photo-preview').src;
+      const timestamp = getCurrentTimestamp();
+
+      const idx = containers.findIndex(c => c.container_id === id);
+      if (idx !== -1) {
+        const oldStatus = containers[idx].status_operasional;
+        containers[idx].status_operasional = newStatus;
+        containers[idx].kondisi_fisik = newCondition;
+        containers[idx].waktu_pembaruan = timestamp;
+        containers[idx].foto_url = newPhoto;
+
+        activityLogs.unshift({
+          type: newStatus === 'Available' ? 'update' : 'alert',
+          title: `Status ${id}: ${oldStatus} → ${newStatus}`,
+          desc: `PIC Depo memperbarui kondisi: "${newCondition}". Tersinkronisasi real-time.`,
+          time: getShortTime()
+        });
+
+        closeUpdateModal();
+        saveAllStateToStorage();
+        renderAll();
+        showToast(
+          'Sinkronisasi Real-Time Berhasil',
+          `Unit ${id} kini berstatus ${newStatus}. Data tersimpan permanen & langsung tersedia bagi Bagian Eksportir Medan.`,
+          newStatus === 'Available' ? 'success' : 'warning'
+        );
+      }
+    });
+
+    // Add Container Modal Logic
+    function showAddModalError(msg) {
+      const errBox = document.getElementById('add-modal-error');
+      const errText = document.getElementById('add-modal-error-text');
+      errText.textContent = msg;
+      errBox.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function hideAddModalError() {
+      document.getElementById('add-modal-error').classList.add('hidden');
+    }
+
+    function syncNewContainerCondition() {
+      const status = document.getElementById('new-container-status').value;
+      const condInput = document.getElementById('new-container-condition');
+      if (status === 'Available') {
+        condInput.value = 'Baik, Kering & Kedap Air (Lulus Cek)';
+      } else {
+        condInput.value = 'Dinding Penyok / Bocor (Perlu Las)';
+      }
+    }
+
+    function openAddContainerModal() {
+      document.getElementById('add-container-form').reset();
+      document.getElementById('new-container-condition').value = 'Baik, Kering & Kedap Air (Lulus Cek)';
+      hideAddModalError();
+      const modal = document.getElementById('add-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => document.getElementById('new-container-id').focus(), 50);
+    }
+
+    function closeAddContainerModal() {
+      const modal = document.getElementById('add-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      hideAddModalError();
+    }
+
+    document.getElementById('add-container-form').addEventListener('submit', function(e) {
+      e.preventDefault();
+      hideAddModalError();
+
+      const rawId = document.getElementById('new-container-id').value.replace(/\s+/g, '').trim().toUpperCase();
+      document.getElementById('new-container-id').value = rawId;
+
+      const size = document.getElementById('new-container-size').value;
+      const type = document.getElementById('new-container-type').value;
+      const status = document.getElementById('new-container-status').value;
+      const condition = document.getElementById('new-container-condition').value.trim();
+
+      const isoRegex = /^[A-Z]{4}[0-9]{7}$/;
+      if (!rawId) {
+        showAddModalError('Container ID wajib diisi.');
+        return;
+      }
+      if (!isoRegex.test(rawId)) {
+        showAddModalError(`Format "${rawId}" tidak valid. Wajib terdiri dari 4 huruf kapital diikuti 7 angka tanpa spasi (Contoh: WHLU9876543).`);
+        return;
+      }
+      if (containers.some(c => c.container_id === rawId)) {
+        showAddModalError(`Duplikasi Primary Key: Container ID "${rawId}" sudah terdaftar di sistem Depo Belawan.`);
+        return;
+      }
+      if (!condition) {
+        showAddModalError('Kondisi Fisik Awal wajib diisi.');
+        return;
+      }
+
+      const photoBadge = type === 'Reefer (RF)' && status === 'Available'
+        ? `https://placehold.co/120x80/0e7490/cffafe?text=RF+${rawId.slice(-4)}`
+        : (status === 'Available'
+          ? `https://placehold.co/120x80/065f46/a7f3d0?text=OK+${rawId.slice(-4)}`
+          : `https://placehold.co/120x80/9f1239/fecdd3?text=DM+${rawId.slice(-4)}`);
+
+      containers.unshift({
+        container_id: rawId,
+        ukuran: size,
+        tipe: type,
+        status_operasional: status,
+        kondisi_fisik: condition,
+        waktu_pembaruan: getCurrentTimestamp(),
+        foto_url: photoBadge
+      });
+
+      activityLogs.unshift({
+        type: status === 'Available' ? 'update' : 'alert',
+        title: `Registrasi Unit Baru ${rawId} (${status})`,
+        desc: `Unit ${size} ${type} (${condition}) ditambahkan ke inventaris Depo Belawan.`,
+        time: getShortTime()
+      });
+
+      document.getElementById('add-container-form').reset();
+      closeAddContainerModal();
+      saveAllStateToStorage();
+      renderAll();
+      showToast('Unit Kontainer Ditambahkan', `${rawId} berhasil disimpan permanen di browser dengan validasi ISO 6346.`, 'success');
+    });
+
+    // =========================================================================
+    // 6. DELIVERY ORDER (DO) FORM & CONDITIONAL REEFER (RF) VALIDATION
+    // =========================================================================
+    function generateDONumber() {
+      const nextNum = String(transactions.length + 1).padStart(3, '0');
+      document.getElementById('do-number').value = `DO-BBN-2026-${nextNum}`;
+      hideDOFormError();
+    }
+
+    function showDOFormError(msg) {
+      const banner = document.getElementById('do-form-error');
+      document.getElementById('do-form-error-text').textContent = msg;
+      banner.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function hideDOFormError() {
+      document.getElementById('do-form-error').classList.add('hidden');
+    }
+
+    function showReeferError(msg) {
+      const banner = document.getElementById('reefer-error-banner');
+      document.getElementById('reefer-error-text').textContent = msg;
+      banner.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function hideReeferError() {
+      document.getElementById('reefer-error-banner').classList.add('hidden');
+    }
+
+    function handleVentPresetChange() {
+      hideReeferError();
+      const preset = document.getElementById('do-rf-vent-preset').value;
+      const customInput = document.getElementById('do-rf-vent-custom');
+      if (preset === 'CUSTOM') {
+        customInput.classList.remove('hidden');
+        customInput.focus();
+      } else {
+        customInput.classList.add('hidden');
+        customInput.value = '';
+      }
+    }
+
+    function handleDOContainerChange() {
+      hideDOFormError();
+      hideReeferError();
+      const selectedId = document.getElementById('do-container').value;
+      const unit = containers.find(c => c.container_id === selectedId);
+      const rfSection = document.getElementById('reefer-specs-section');
+      const tempInput = document.getElementById('do-rf-temp');
+      const ventPreset = document.getElementById('do-rf-vent-preset');
+      const ventCustom = document.getElementById('do-rf-vent-custom');
+
+      if (unit && unit.tipe === 'Reefer (RF)') {
+        rfSection.classList.remove('hidden');
+        lucide.createIcons();
+      } else {
+        rfSection.classList.add('hidden');
+        tempInput.value = '';
+        ventPreset.value = 'Closed (0 CBM/h)';
+        ventCustom.value = '';
+        ventCustom.classList.add('hidden');
+      }
+    }
+
+    function renderDOFormOptions() {
+      const selectEl = document.getElementById('do-container');
+      const previousSelected = selectEl.value;
+      const availableUnits = containers.filter(c => c.status_operasional === 'Available');
+
+      if (availableUnits.length === 0) {
+        selectEl.innerHTML = `<option value="">-- Tidak ada kontainer Available saat ini --</option>`;
+        handleDOContainerChange();
+        return;
+      }
+
+      selectEl.innerHTML = availableUnits.map(c => `
+        <option value="${c.container_id}">${c.container_id} — ${c.ukuran} (${c.tipe}) [Available]</option>
+      `).join('');
+
+      if (availableUnits.some(c => c.container_id === previousSelected)) {
+        selectEl.value = previousSelected;
+      }
+      handleDOContainerChange();
+    }
+
+    function renderDOTable() {
+      document.getElementById('do-count-badge').textContent = `${transactions.length} DO Aktif`;
+      const tbody = document.getElementById('do-table-body');
+
+      tbody.innerHTML = transactions.map(t => {
+        const isReefer = t.container_type === 'Reefer (RF)' && t.reefer_temp !== null && t.reefer_ventilation;
+        const reeferBadgeHtml = isReefer
+          ? `<div class="mt-1.5 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-cyan-50 text-cyan-800 border border-cyan-200 text-[11px] font-semibold">
+               <i data-lucide="snowflake" class="w-3 h-3 text-cyan-600 shrink-0"></i>
+               <span>Temp: ${t.reefer_temp} | Vent: ${t.reefer_ventilation}</span>
+             </div>`
+          : '';
+
+        return `
+        <tr class="hover:bg-slate-50 transition">
+          <td class="py-3.5 px-4 align-top">
+            <div class="font-mono font-bold text-sky-700 text-xs">${t.do_no}</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">${t.waktu_transaksi}</div>
+          </td>
+          <td class="py-3.5 px-4 align-top">
+            <div class="font-semibold text-slate-900 text-xs">${t.shipper_nama}</div>
+            <div class="text-[11px] text-slate-500">${t.vessel_voyage} • ETD: ${t.etd}</div>
+          </td>
+          <td class="py-3.5 px-4 align-top">
+            <div>
+              <span class="font-mono font-bold text-xs bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-1 rounded-md">
+                ${t.container_id}
+              </span>
+            </div>
+            ${reeferBadgeHtml}
+          </td>
+          <td class="py-3.5 px-4 align-top text-right font-bold text-slate-800 text-xs">
+            ${formatRupiah(t.nominal_biaya)}
+          </td>
+          <td class="py-3.5 px-4 align-top text-right">
+            <button type="button" onclick="openDOPdfModal('${t.do_no}')" class="px-2.5 py-1.5 bg-slate-900 hover:bg-sky-600 text-white rounded-lg text-[11px] font-semibold transition inline-flex items-center gap-1.5 shadow-xs">
+              <i data-lucide="file-text" class="w-3.5 h-3.5"></i> Lihat / PDF
+            </button>
+          </td>
+        </tr>
+      `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 6B. OFFICIAL DELIVERY ORDER (DO) PDF PREVIEW & PRINT/EXPORT LOGIC
+    // =========================================================================
+    function openDOPdfModal(doNo) {
+      const tx = transactions.find(t => t.do_no === doNo);
+      if (!tx) return;
+
+      const unit = containers.find(c => c.container_id === tx.container_id);
+      const specText = unit
+        ? `${unit.ukuran} — ${unit.tipe}`
+        : `Unit Kontainer — ${tx.container_type || 'Standard'}`;
+      const condText = unit
+        ? unit.kondisi_fisik
+        : 'Baik, Kering & Kedap Air (Tervalidasi Depo)';
+
+      document.getElementById('pdf-do-no').textContent = tx.do_no;
+      document.getElementById('pdf-do-timestamp').textContent = tx.waktu_transaksi;
+      document.getElementById('pdf-shipper').textContent = tx.shipper_nama;
+      document.getElementById('pdf-vessel').textContent = tx.vessel_voyage;
+      document.getElementById('pdf-etd').textContent = tx.etd;
+      document.getElementById('pdf-container-id').textContent = tx.container_id;
+      document.getElementById('pdf-container-spec').textContent = specText;
+      document.getElementById('pdf-container-condition').textContent = condText;
+      document.getElementById('pdf-nominal').textContent = formatRupiah(tx.nominal_biaya);
+      document.getElementById('pdf-qr-code-text').textContent = tx.do_no;
+      document.getElementById('pdf-issuer-name').textContent = tx.issued_by || `${currentUser.nama_lengkap} (${currentUser.user_id})`;
+
+      // Show Reefer Instructions if applicable
+      const rfBox = document.getElementById('pdf-reefer-box');
+      if (tx.container_type === 'Reefer (RF)' && tx.reefer_temp !== null && tx.reefer_ventilation) {
+        document.getElementById('pdf-rf-temp').textContent = tx.reefer_temp;
+        document.getElementById('pdf-rf-vent').textContent = tx.reefer_ventilation;
+        rfBox.classList.remove('hidden');
+      } else {
+        rfBox.classList.add('hidden');
+      }
+
+      const modal = document.getElementById('do-pdf-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeDOPdfModal() {
+      const modal = document.getElementById('do-pdf-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function downloadDOPdfFile() {
+      const doNo = document.getElementById('pdf-do-no').textContent.trim() || 'DO-BBN';
+      const element = document.getElementById('do-printable-sheet');
+      const downloadBtn = document.getElementById('btn-download-do-pdf');
+      const downloadLabel = document.getElementById('btn-download-do-pdf-label');
+
+      if (typeof html2pdf === 'undefined') {
+        showToast(
+          'Pustaka PDF Belum Siap',
+          'Mengalihkan ke dialog cetak browser. Pilih "Save as PDF" untuk menyimpan dokumen.',
+          'warning'
+        );
+        printDODocument();
+        return;
+      }
+
+      try {
+        downloadBtn.disabled = true;
+        downloadLabel.textContent = 'Membuat PDF...';
+        showToast('Memproses Dokumen PDF', `Menyiapkan file ${doNo}.pdf (Ukuran A4)...`, 'warning');
+
+        const opt = {
+          margin: [8, 8, 8, 8],
+          filename: `${doNo}.pdf`,
+          image: { type: 'jpeg', quality: 0.98 },
+          html2canvas: {
+            scale: 2,
+            useCORS: true,
+            backgroundColor: '#ffffff',
+            logging: false
+          },
+          jsPDF: {
+            unit: 'mm',
+            format: 'a4',
+            orientation: 'portrait'
+          },
+          pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+        };
+
+        await html2pdf().set(opt).from(element).save();
+
+        showToast(
+          'PDF Berhasil Diunduh',
+          `File ${doNo}.pdf telah tersimpan di perangkat Anda dan siap dikirim ke Customer.`,
+          'success'
+        );
+      } catch (err) {
+        console.error('Gagal mengunduh PDF:', err);
+        showToast(
+          'Gagal Mengunduh PDF Otomatis',
+          'Silakan gunakan tombol Print di sebelahnya lalu pilih "Save as PDF".',
+          'error'
+        );
+      } finally {
+        downloadBtn.disabled = false;
+        downloadLabel.textContent = 'Download PDF';
+      }
+    }
+
+    function printDODocument() {
+      const doNo = document.getElementById('pdf-do-no').textContent;
+      const originalTitle = document.title;
+      document.title = `${doNo}_Delivery_Order_PT_BBN`;
+      window.print();
+      setTimeout(() => {
+        document.title = originalTitle;
+      }, 500);
+    }
+
+    document.getElementById('do-form').addEventListener('submit', function(e) {
+      e.preventDefault();
+      hideDOFormError();
+      hideReeferError();
+
+      const doNo = document.getElementById('do-number').value.trim().toUpperCase();
+      const shipper = document.getElementById('do-shipper').value.trim();
+      const containerId = document.getElementById('do-container').value;
+      const vessel = document.getElementById('do-vessel').value.trim();
+      const etd = document.getElementById('do-etd').value;
+      const nominal = Number(document.getElementById('do-nominal').value);
+
+      if (!doNo) {
+        showDOFormError('Nomor Dokumen DO wajib diisi.');
+        return;
+      }
+      if (transactions.some(t => t.do_no === doNo)) {
+        showDOFormError(`Nomor dokumen ${doNo} sudah pernah diterbitkan! Gunakan nomor DO baru.`);
+        return;
+      }
+      if (!shipper) {
+        showDOFormError('Nama Pelanggan / Shipper wajib diisi.');
+        return;
+      }
+
+      const targetUnit = containers.find(c => c.container_id === containerId);
+      if (!targetUnit || targetUnit.status_operasional !== 'Available') {
+        showDOFormError('Validasi Gagal: Unit kontainer tidak tersedia atau berstatus DM (Damaged).');
+        return;
+      }
+
+      // Conditional validation when container is Reefer (RF)
+      let formattedTemp = null;
+      let finalVent = null;
+
+      if (targetUnit.tipe === 'Reefer (RF)') {
+        const rawTemp = document.getElementById('do-rf-temp').value.trim();
+        const tempNum = parseFloat(rawTemp);
+
+        if (rawTemp === '' || Number.isNaN(tempNum)) {
+          showReeferError('Validasi Reefer Gagal: Setting Temperature (°C) wajib diisi untuk unit bertipe Reefer (RF).');
+          document.getElementById('do-rf-temp').focus();
+          return;
+        }
+        if (tempNum < -30 || tempNum > 30) {
+          showReeferError(`Nilai suhu ${tempNum}°C berada di luar batas operasional Reefer (-30.0°C hingga +30.0°C).`);
+          document.getElementById('do-rf-temp').focus();
+          return;
+        }
+
+        const ventPreset = document.getElementById('do-rf-vent-preset').value;
+        if (ventPreset === 'CUSTOM') {
+          finalVent = document.getElementById('do-rf-vent-custom').value.trim();
+          if (!finalVent) {
+            showReeferError('Validasi Reefer Gagal: Silakan isi nilai Setting Ventilasi secara manual.');
+            document.getElementById('do-rf-vent-custom').focus();
+            return;
+          }
+        } else {
+          finalVent = ventPreset;
+        }
+
+        const sign = tempNum > 0 ? '+' : '';
+        formattedTemp = `${sign}${tempNum.toFixed(1)}°C`;
+      }
+
+      if (!vessel) {
+        showDOFormError('Vessel / Voyage wajib diisi.');
+        return;
+      }
+      if (!etd) {
+        showDOFormError('Tanggal Estimasi ETD wajib diisi.');
+        return;
+      }
+      if (!nominal || nominal < 100000) {
+        showDOFormError('Nominal Biaya wajib diisi minimal Rp 100.000.');
+        return;
+      }
+
+      const nowTs = getCurrentTimestamp();
+      transactions.unshift({
+        do_no: doNo,
+        tanggal_do: nowTs.split(' ')[0],
+        shipper_nama: shipper,
+        container_id: containerId,
+        container_type: targetUnit.tipe,
+        reefer_temp: formattedTemp,
+        reefer_ventilation: finalVent,
+        vessel_voyage: vessel,
+        etd: etd,
+        nominal_biaya: nominal,
+        issued_by: `${currentUser.nama_lengkap} (${currentUser.user_id})`,
+        waktu_transaksi: nowTs
+      });
+
+      const rfLogSuffix = formattedTemp ? ` [Reefer: ${formattedTemp}, Vent: ${finalVent}]` : '';
+      activityLogs.unshift({
+        type: 'do',
+        title: `${doNo} Diterbitkan untuk ${shipper}`,
+        desc: `Unit ${containerId}${rfLogSuffix} tervalidasi otomatis & siap diambil di Depo Belawan.`,
+        time: getShortTime()
+      });
+
+      document.getElementById('do-rf-temp').value = '';
+      document.getElementById('do-rf-vent-preset').value = 'Closed (0 CBM/h)';
+      document.getElementById('do-rf-vent-custom').value = '';
+      document.getElementById('do-rf-vent-custom').classList.add('hidden');
+
+      generateDONumber();
+      saveAllStateToStorage();
+      renderAll();
+      showToast(
+        'Delivery Order Terbit',
+        `Dokumen ${doNo} (${containerId}${rfLogSuffix}) berhasil divalidasi & tersimpan! Membuka pratinjau PDF...`,
+        'success'
+      );
+
+      // Automatically open official DO PDF preview so user can save/send to customer immediately
+      openDOPdfModal(doNo);
+    });
+
+    // =========================================================================
+    // 7. INITIALIZATION ON WINDOW LOAD
+    // =========================================================================
+    window.onload = function() {
+      const futureDate = new Date();
+      futureDate.setDate(futureDate.getDate() + 3);
+      document.getElementById('do-etd').value = futureDate.toISOString().split('T')[0];
+
+      // Restore previous user session if stored
+      try {
+        const savedUserId = localStorage.getItem(STORAGE_KEYS.CURRENT_USER);
+        if (savedUserId) {
+          const matchedUser = users.find(u => u.user_id === savedUserId);
+          if (matchedUser) {
+            currentUser = matchedUser;
+            document.getElementById('login-screen').classList.add('hidden');
+          }
+        }
+      } catch (err) {
+        console.warn('Gagal memulihkan sesi pengguna:', err);
+      }
+
+      generateDONumber();
+      applyRolePermissions();
+      renderAll();
+
+      setInterval(() => {
+        document.getElementById('live-clock').textContent = getCurrentTimestamp();
+      }, 1000);
+      document.getElementById('live-clock').textContent = getCurrentTimestamp();
+    };
+  </script>
+</body>
+</html>
